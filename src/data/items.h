@@ -66,6 +66,7 @@ const struct ItemInfo gItemsInfo[] =
         .secondaryId = BALL_POKE,
         .iconPic = gItemIcon_PokeBall,
         .iconPalette = gItemIconPalette_PokeBall,
+        .shopCriteriaFunc = ShopCriteriaStarted,
     },
 
     [ITEM_GREAT_BALL] =
@@ -82,6 +83,7 @@ const struct ItemInfo gItemsInfo[] =
         .secondaryId = BALL_GREAT,
         .iconPic = gItemIcon_GreatBall,
         .iconPalette = gItemIconPalette_GreatBall,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_ULTRA_BALL] =
@@ -98,6 +100,7 @@ const struct ItemInfo gItemsInfo[] =
         .secondaryId = BALL_ULTRA,
         .iconPic = gItemIcon_UltraBall,
         .iconPalette = gItemIconPalette_UltraBall,
+        .shopCriteriaFunc = ShopCriteriaBadges5,
     },
 
     [ITEM_MASTER_BALL] =
@@ -537,6 +540,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Potion,
         .iconPalette = gItemIconPalette_SuperPotion,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
     [ITEM_HYPER_POTION] =
@@ -561,6 +565,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Potion,
         .iconPalette = gItemIconPalette_HyperPotion,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_MAX_POTION] =
@@ -580,6 +585,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_LargePotion,
         .iconPalette = gItemIconPalette_MaxPotion,
+        .shopCriteriaFunc = ShopCriteriaBadges7,
     },
 
     [ITEM_FULL_RESTORE] =
@@ -600,6 +606,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_LargePotion,
         .iconPalette = gItemIconPalette_FullRestore,
+        .shopCriteriaFunc = ShopCriteriaBadges8,
     },
 
     [ITEM_REVIVE] =
@@ -619,6 +626,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Revive,
         .iconPalette = gItemIconPalette_Revive,
+        .shopCriteriaFunc = ShopCriteriaBadges8,
     },
 
     [ITEM_MAX_REVIVE] =
@@ -874,6 +882,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_StatusHeal,
         .iconPalette = gItemIconPalette_BurnHeal,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
     [ITEM_ICE_HEAL] =
@@ -903,6 +912,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_StatusHeal,
         .iconPalette = gItemIconPalette_IceHeal,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
     [ITEM_AWAKENING] =
@@ -927,6 +937,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_StatusHeal,
         .iconPalette = gItemIconPalette_Awakening,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
     [ITEM_FULL_HEAL] =
@@ -946,6 +957,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_FullHeal,
         .iconPalette = gItemIconPalette_FullHeal,
+        .shopCriteriaFunc = ShopCriteriaBadges5,
     },
 
     [ITEM_ETHER] =
@@ -2206,6 +2218,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Repel,
         .iconPalette = gItemIconPalette_Repel,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
     [ITEM_SUPER_REPEL] =
@@ -2224,6 +2237,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Repel,
         .iconPalette = gItemIconPalette_SuperRepel,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_MAX_REPEL] =
@@ -2242,6 +2256,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Repel,
         .iconPalette = gItemIconPalette_MaxRepel,
+        .shopCriteriaFunc = ShopCriteriaBadges6,
     },
 
     [ITEM_LURE] =
@@ -2261,6 +2276,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Lure,
         .iconPalette = gItemIconPalette_Lure,
+        .shopCriteriaFunc = ShopCriteriaBadges2,
     },
 
     [ITEM_SUPER_LURE] =
@@ -2280,6 +2296,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Lure,
         .iconPalette = gItemIconPalette_SuperLure,
+        .shopCriteriaFunc = ShopCriteriaBadges4,
     },
 
     [ITEM_MAX_LURE] =
@@ -2299,6 +2316,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_Lure,
         .iconPalette = gItemIconPalette_MaxLure,
+        .shopCriteriaFunc = ShopCriteriaBadges7,
     },
 
     [ITEM_ESCAPE_ROPE] =
@@ -2322,6 +2340,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_EscapeRope,
         .iconPalette = gItemIconPalette_EscapeRope,
+        .shopCriteriaFunc = ShopCriteriaBadges1,
     },
 
 // X items
@@ -2350,6 +2369,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XAttack,
+        .shopCriteriaFunc = ShopCriteriaBadges2,
     },
 
     [ITEM_X_DEFENSE] =
@@ -2376,6 +2396,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XDefend,
+        .shopCriteriaFunc = ShopCriteriaBadges2,
     },
 
     [ITEM_X_SP_ATK] =
@@ -2402,6 +2423,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XSpecial,
+        .shopCriteriaFunc = ShopCriteriaBadges6,
     },
 
     [ITEM_X_SP_DEF] =
@@ -2428,6 +2450,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XSpecialDefense,
+        .shopCriteriaFunc = ShopCriteriaBadges6,
     },
 
     [ITEM_X_SPEED] =
@@ -2454,6 +2477,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XSpeed,
+        .shopCriteriaFunc = ShopCriteriaBadges2,
     },
 
     [ITEM_X_ACCURACY] =
@@ -2481,6 +2505,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_XAccuracy,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_DIRE_HIT] =
@@ -2500,6 +2525,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_DireHit,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_GUARD_SPEC] =
@@ -2520,6 +2546,7 @@ const struct ItemInfo gItemsInfo[] =
         .flingPower = 30,
         .iconPic = gItemIcon_BattleStatItem,
         .iconPalette = gItemIconPalette_GuardSpec,
+        .shopCriteriaFunc = ShopCriteriaBadges3,
     },
 
     [ITEM_POKE_DOLL] =
@@ -14042,7 +14069,7 @@ const struct ItemInfo gItemsInfo[] =
 
     [ITEM_OLD_ROD] =
     {
-        .name = ITEM_NAME("[Old Rod]"),
+        .name = ITEM_NAME("[Fishing Rod]"),
         .price = 0,
         .description = COMPOUND_STRING(
             "Use by any body of\n"
@@ -14051,7 +14078,7 @@ const struct ItemInfo gItemsInfo[] =
         .importance = 1,
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_FIELD,
-        .fieldUseFunc = ItemUseOutOfBattle_Rod,
+        .fieldUseFunc = ItemUseOutOfBattle_VariableRod,
         .secondaryId = OLD_ROD,
         .iconPic = gItemIcon_OldRod,
         .iconPalette = gItemIconPalette_OldRod,
@@ -16098,6 +16125,135 @@ const struct ItemInfo gItemsInfo[] =
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
         .iconPic = gItemIcon_PokeshiDoll,
         .iconPalette = gItemIconPalette_PokeshiDoll,
+    },
+
+
+     [ITEM_CUT_TOOL] =
+    {
+        .name = ITEM_NAME("[Cut Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A handy tool that\n"
+            "cuts down small\n"
+            "trees and grass."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Cut,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_FLY_TOOL] =
+    {
+        .name = ITEM_NAME("[Fly Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Allows instant\n"
+            "travel to any\n"
+            "visited location."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Fly,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_SURF_TOOL] =
+    {
+        .name = ITEM_NAME("[Surf Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A device that lets\n"
+            "you travel across\n"
+            "water."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Surf,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_STRENGTH_TOOL] =
+    {
+        .name = ITEM_NAME("[Strength Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Grants the power\n"
+            "to move heavy\n"
+            "boulders."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Strength,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_FLASH_TOOL] =
+    {
+        .name = ITEM_NAME("[Flash Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A bright light\n"
+            "that illuminates\n"
+            "dark caves."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Flash,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_ROCK_SMASH_TOOL] =
+    {
+        .name = ITEM_NAME("[Rock Smash Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A sturdy tool for\n"
+            "smashing cracked\n"
+            "rocks."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_RockSmash,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_WATERFALL_TOOL] =
+    {
+        .name = ITEM_NAME("[Waterfall Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Enables climbing\n"
+            "up steep, roaring\n"
+            "waterfalls."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Waterfall,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
+    },
+
+    [ITEM_DIVE_TOOL] =
+    {
+        .name = ITEM_NAME("[Dive Item]"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A diving apparatus\n"
+            "for exploring the\n"
+            "ocean floor."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Dive,
+        .iconPic = gItemIcon_QuestionMark,
+        .iconPalette = gItemIconPalette_QuestionMark,
     },
 };
 

@@ -133,13 +133,13 @@ struct Trainer
     u8 trainerClass;
     u16 encounterMusic:5;
     u16 multiTeamSize:1;
-    u16 gender:1;
+    u16 gender:2;
     u16 battleType:2;
     u16 mugshotColor:3;
     u16 partySize:3;
     u16 padding:1;
     enum TrainerPicID trainerPic;
-    u8 trainerName[TRAINER_NAME_LENGTH + 1];
+    const u8 *trainerName;
     u8 poolSize;
     u8 poolRuleIndex;
     u8 poolPickIndex;
@@ -149,7 +149,7 @@ struct Trainer
 
 struct TrainerClass
 {
-    u8 name[13];
+    const u8 *name;
     u8 money;
     u16 ball;
 };

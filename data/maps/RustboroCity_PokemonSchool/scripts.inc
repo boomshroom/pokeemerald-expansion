@@ -302,10 +302,10 @@ RustboroCity_PokemonSchool_Text_StudentsNotes:
 	.string "challengers in [Pokémon Gyms].$"
 
 RustboroCity_PokemonSchool_Text_ScottMetAlreadyCut:
-	.string "Hello? Didn't we meet before?\n"
+	.string "{SPEAKER NAME_NONE}Hello? Didn't we meet before?\n"
 	.string "I think back in [Petalburg City].\p"
 	.string "Let me introduce myself.\n"
-	.string "My name's [Scott].\p"
+	.string "{SPEAKER NAME_SCOTT}My name's [Scott].\p"
 	.string "I've been traveling everywhere in\n"
 	.string "search of outstanding [Trainers].\p"
 	.string "More specifically, I'm looking for\n"
@@ -318,12 +318,12 @@ RustboroCity_PokemonSchool_Text_ScottMetAlreadyCut:
 	.string "this town has [Cut].$"
 
 RustboroCity_PokemonSchool_Text_StudentTalentLevelUnknown:
-	.string "[Scott]: Hmm…\p"
+	.string "{SPEAKER NAME_SCOTT}Hmm…\p"
 	.string "The talent levels of the students here\n"
 	.string "are unknown. The potential's there.$"
 
 RustboroCity_PokemonSchool_Text_ScottStoneBadge:
-	.string "[Scott]: Oh, what's that?\p"
+	.string "{SPEAKER NAME_SCOTT}Oh, what's that?\p"
 	.string "It's a [Stone Badge], isn't it?\n"
 	.string "That's pretty impressive, I'd say.\p"
 	.string "But, you know, I would've loved to see\n"
@@ -332,10 +332,10 @@ RustboroCity_PokemonSchool_Text_ScottStoneBadge:
 	.string "a [Trainer] from a [League Badge].$"
 
 RustboroCity_PokemonSchool_Text_ScottMetAlreadyStoneBadge:
-	.string "Hello? Didn't we meet before?\n"
+	.string "{SPEAKER NAME_NONE}Hello? Didn't we meet before?\n"
 	.string "I think back in [Petalburg City].\p"
 	.string "Let me introduce myself.\n"
-	.string "My name's [Scott].\p"
+	.string "{SPEAKER NAME_SCOTT}My name's [Scott].\p"
 	.string "I've been traveling everywhere in\n"
 	.string "search of outstanding [Trainers].\p"
 	.string "More specifically, I'm looking for\n"

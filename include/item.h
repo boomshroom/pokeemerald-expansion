@@ -10,19 +10,6 @@
 #include "constants/item_effects.h"
 #include "constants/hold_effects.h"
 
-/* Each of these TM_HM enums corresponds an index in the list of TMs + HMs item ids in
- * gTMHMItemMoveIds. The index for an item can be retrieved with GetItemTMHMIndex below.
- */
-#define UNPACK_TM_HM_ENUM(_tmHm) CAT(ENUM_TM_HM_, _tmHm),
-enum TMHMIndex
-{
-    FOREACH_TMHM(UNPACK_TM_HM_ENUM)
-    NUM_ALL_MACHINES,
-    NUM_TECHNICAL_MACHINES = (0 FOREACH_TM(PLUS_ONE)),
-    NUM_HIDDEN_MACHINES = (0 FOREACH_HM(PLUS_ONE)),
-};
-#undef UNPACK_TM_HM_ENUM
-
 enum PACKED ItemSortType
 {
     ITEM_TYPE_UNCATEGORIZED,
@@ -280,5 +267,7 @@ u32 GetItemSellPrice(enum Item itemId);
 bool32 IsHoldEffectChoice(enum HoldEffect holdEffect);
 ShopCriteriaFunc GetItemShopCriteriaFunc(enum Item itemId);
 bool32 IsItemShopCriteriaFulfilled(enum Item itemId);
+void SerialiseItemSlots(void);
+void DeserialiseItemSlots(void);
 
 #endif // GUARD_ITEM_H

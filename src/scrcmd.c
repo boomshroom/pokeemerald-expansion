@@ -2307,32 +2307,18 @@ bool8 ScrCmd_setmonmove(struct ScriptContext *ctx)
     return FALSE;
 }
 
+// Checks if a field move can be used via either a Pokémon or a key item
+// Return values in gSpecialVar_Result:
+//   0-5: Party slot index of a Pokémon that can learn the move
+//   PARTY_SIZE (6): Cannot use the field move (no Pokémon/item, or badge not obtained)
+//   PARTY_SIZE + 1 (7): Can use the field move via a key item
+
 bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
 {
     enum FieldMove fieldMove = ScriptReadByte(ctx);
     bool32 doUnlockedCheck = ScriptReadByte(ctx);
-    enum Move move;
 
-    Script_RequestEffects(SCREFF_V1);
-
-    gSpecialVar_Result = PARTY_SIZE;
-    if (doUnlockedCheck && !IsFieldMoveUnlocked(fieldMove))
-        return FALSE;
-
-    move = FieldMove_GetMoveId(fieldMove);
-    for (enum PartySlot i = PARTY_SLOT_0; i < PARTY_SIZE; i++)
-    {
-        enum Species species = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES);
-        if (!species)
-            break;
-        if (!GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG) && MonKnowsMove(&gParties[B_TRAINER_PLAYER][i], move) == TRUE)
-        {
-            gSpecialVar_Result = i;
-            gSpecialVar_0x8004 = species;
-            break;
-        }
-    }
-
+    CanUseFieldMove(fieldMove, doUnlockedCheck, &gSpecialVar_Result, &gSpecialVar_0x8004);
     return FALSE;
 }
 
@@ -3129,15 +3115,17 @@ bool8 Scrcmd_getsetpokedexflag(struct ScriptContext *ctx)
     enum NationalDexOrder natDexNum = SpeciesToNationalPokedexNum(VarGet(ScriptReadHalfword(ctx)));
     u32 desiredFlag = VarGet(ScriptReadHalfword(ctx));
 
-    if (desiredFlag == FLAG_SET_CAUGHT || desiredFlag == FLAG_SET_SEEN)
+    if (desiredFlag == FLAG_SET_CAUGHT || desiredFlag == FLAG_SET_SEEN || desiredFlag == FLAG_SET_SILHOUETTE)
         Script_RequestEffects(SCREFF_V1 | SCREFF_SAVE);
     else
         Script_RequestEffects(SCREFF_V1);
 
-    gSpecialVar_Result = GetSetPokedexFlag(natDexNum, desiredFlag);
-
+    if ((desiredFlag == FLAG_SET_SEEN) && GetSetPokedexFlag(natDexNum, FLAG_GET_SEEN))
+        return TRUE; // this avoids us inadvertantly clearing a mon that is already both seen and caught
     if (desiredFlag == FLAG_SET_CAUGHT)
         GetSetPokedexFlag(natDexNum, FLAG_SET_SEEN);
+
+    gSpecialVar_Result = GetSetPokedexFlag(natDexNum, desiredFlag);
 
     return FALSE;
 }

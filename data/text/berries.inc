@@ -1,5 +1,5 @@
 PetalburgCity_Gym_Text_GiveEnigmaBerry:
-	.string "[Dad]: Hi, {PLAYER}!\p"
+	.string "{SPEAKER NAME_DAD}Hi, {PLAYER}!\p"
 	.string "I just received a very rare [Berry].\n"
 	.string "I'd like you to have it.$"
 
@@ -203,18 +203,18 @@ SootopolisCity_Text_NameIsKiriHaveOneOfThese:
 	.string "Hi, what's your name?\p"
 	.string "… … …  … … …  … … …\n"
 	.string "Okay. That's nice!\p"
-	.string "My name is [Kiri].\p"
+	.string "{SPEAKER NAME_KIRI}My name is [Kiri].\p"
 	.string "My mommy and daddy named me that so\n"
 	.string "I would grow healthy and warmhearted.\l"
 	.string "That's what they wished.\p"
 	.string "You can have one of these.$"
 
 SootopolisCity_Text_GiveYouThisBerryToo:
-	.string "[Kiri] will give you this [Berry], too!\n"
+	.string "{SPEAKER NAME_KIRI}[Kiri] will give you this [Berry], too!\n"
 	.string "I really like it lots!$"
 
 SootopolisCity_Text_WhatKindOfWishInYourName:
-	.string "I wonder what kind of wish is included\n"
+	.string "{SPEAKER NAME_KIRI}I wonder what kind of wish is included\n"
 	.string "in your name.$"
 
 SootopolisCity_Text_LikeSeasonBornIn:

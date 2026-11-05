@@ -54,25 +54,25 @@ PalletTown_PlayersHouse_1F_EventScript_TVScreenFemale::
 	return
 
 PalletTown_PlayersHouse_1F_Text_AllBoysLeaveOakLookingForYou::
-	.string "[Mom]: …Right.\n"
+	.string "{SPEAKER NAME_MOM}…Right.\n"
 	.string "All boys leave home someday.\l"
 	.string "It said so on TV.\p"
 	.string "Oh, yes. [Prof. Oak], next door, was\n"
 	.string "looking for you.$"
 
 PalletTown_PlayersHouse_1F_Text_AllGirlsLeaveOakLookingForYou::
-	.string "[Mom]: …Right.\n"
+	.string "{SPEAKER NAME_MOM}…Right.\n"
 	.string "All girls dream of traveling.\l"
 	.string "It said so on TV.\p"
 	.string "Oh, yes. [Prof. Oak], next door, was\n"
 	.string "looking for you.$"
 
 PalletTown_PlayersHouse_1F_Text_YouShouldTakeQuickRest::
-	.string "[Mom]: {PLAYER}!\n"
+	.string "{SPEAKER NAME_MOM}{PLAYER}!\n"
 	.string "You should take a quick rest.$"
 
 PalletTown_PlayersHouse_1F_Text_LookingGreatTakeCare::
-	.string "[Mom]: Oh, good! You and your\n"
+	.string "{SPEAKER NAME_MOM}Oh, good! You and your\n"
 	.string "[Pokémon] are looking great.\l"
 	.string "Take care now!$"
 

@@ -99,7 +99,7 @@ static void UpdateSelectedMonSpriteId(void);
 static bool8 TryDoInfoScreenScroll(void);
 static u8 ClearMonSprites(void);
 static u16 GetPokemonSpriteToDisplay(u16);
-static u32 CreatePokedexMonSprite(enum NationalDexOrder, s16, s16);
+static u32 CreatePokedexMonSprite(enum NationalDexOrder, s16, s16, bool8 silhouetteAll, bool8 silhouetteNoticed);
 static void CreateInterfaceSprites(u8);
 static void SpriteCB_Scrollbar(struct Sprite *sprite);
 static void SpriteCB_ScrollArrow(struct Sprite *sprite);
@@ -708,6 +708,8 @@ static const u8 sText_DexSearchTypeNone[] = _("[None]");
 ALIGNED(4) static const u8 sExpandedPlaceholder_PokedexDescription[] = _("");
 
 static const u16 sSizeScreenSilhouette_Pal[] = INCGFX_U16("graphics/pokedex/size_silhouette.pal", ".gbapal");
+static const u16 sDexSilhouette_Pal[] = INCGFX_U16("graphics/pokedex/hgss/dex_silhouette.pal", ".gbapal");
+static const u16 sSeenOverworldDexSilhouette_Pal[] = INCGFX_U16("graphics/pokedex/hgss/seen_overworld_dex_silhouette.pal", ".gbapal");
 
 const struct BgTemplate sInfoScreen_BgTemplate[] =
 {
@@ -1531,7 +1533,7 @@ void Task_HandlePokedexInput(u8 taskId)
     }
     else
     {
-        if (JOY_NEW(A_BUTTON) && sPokedexView->pokedexList[sPokedexView->selectedPokemon].seen)
+        if (JOY_NEW(A_BUTTON) && (sPokedexView->pokedexList[sPokedexView->selectedPokemon].seen || (sPokedexView->pokedexList[sPokedexView->selectedPokemon].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES)))
         {
             HandleDestroyStatBars_HGSS();
             UpdateSelectedMonSpriteId();
@@ -2062,19 +2064,19 @@ bool32 ShouldSkipPokedexListEntry(enum NationalDexOrder dexNum)
     if (P_SKIP_POKEDEX_GAPS == DONT_SKIP_GAPS)
         return FALSE;
 
-    if (GetSetPokedexFlag(dexNum, FLAG_GET_SEEN))
+    if (GetSetPokedexFlag(dexNum, FLAG_GET_ANY))
         return FALSE;
 
     enum NationalDexOrder dexNumBefore = max(dexNum - 1, NATIONAL_DEX_NONE + 1);
     enum NationalDexOrder dexNumAfter = min(dexNum + 1, NATIONAL_DEX_COUNT);
     if (P_SKIP_POKEDEX_GAPS == SKIP_GAPS_EXCEPT_ONE)
-        return !GetSetPokedexFlag(dexNumBefore, FLAG_GET_SEEN);
+        return !GetSetPokedexFlag(dexNumBefore, FLAG_GET_ANY);
 
     if (P_SKIP_POKEDEX_GAPS == SKIP_GAPS_EXCEPT_BEFORE_AFTER)
-        return !GetSetPokedexFlag(dexNumBefore, FLAG_GET_SEEN)
-            && !GetSetPokedexFlag(dexNumAfter, FLAG_GET_SEEN);
+        return !GetSetPokedexFlag(dexNumBefore, FLAG_GET_ANY)
+         && !GetSetPokedexFlag(dexNumAfter, FLAG_GET_ANY);
 
-    return TRUE;
+    return TRUE; 
 }
 
 void CreatePokedexList(u8 dexMode, u8 order)
@@ -2120,7 +2122,7 @@ void CreatePokedexList(u8 dexMode, u8 order)
             else
             {
                 temp_dexNum = i + 1;
-                if (GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN))
+                if (GetSetPokedexFlag(temp_dexNum, FLAG_GET_ANY))
                     r10 = 1;
             }
 
@@ -2130,9 +2132,10 @@ void CreatePokedexList(u8 dexMode, u8 order)
             if (r10 || temp_isHoennDex)
             {
                 sPokedexView->pokedexList[r5].dexNum = temp_dexNum;
+                sPokedexView->pokedexList[r5].silhouette = GetSetPokedexFlag(temp_dexNum, FLAG_GET_SILHOUETTE);
                 sPokedexView->pokedexList[r5].seen = GetSetPokedexFlag(temp_dexNum, FLAG_GET_SEEN);
                 sPokedexView->pokedexList[r5].owned = GetSetPokedexFlag(temp_dexNum, FLAG_GET_CAUGHT);
-                if (sPokedexView->pokedexList[r5].seen)
+                if (sPokedexView->pokedexList[r5].seen || (sPokedexView->pokedexList[r5].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES))
                     sPokedexView->pokemonListCount = r5 + 1;
                 r5++;
             }
@@ -2213,6 +2216,7 @@ void CreatePokedexList(u8 dexMode, u8 order)
     for (i = sPokedexView->pokemonListCount; i < NATIONAL_DEX_COUNT; i++)
     {
         sPokedexView->pokedexList[i].dexNum = 0xFFFF;
+        sPokedexView->pokedexList[i].silhouette = FALSE;
         sPokedexView->pokedexList[i].seen = FALSE;
         sPokedexView->pokedexList[i].owned = FALSE;
     }
@@ -2351,7 +2355,7 @@ void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 unused)
     text[offset++] = CHAR_0 + ((dexNum % 1000) % 100) % 10;
     text[offset++] = EOS;
 
-    if (P_SKIP_POKEDEX_GAPS == SKIP_GAPS_EXCEPT_ONE && !sPokedexView->pokedexList[entryNum].seen)
+    if (P_SKIP_POKEDEX_GAPS == SKIP_GAPS_EXCEPT_ONE && !sPokedexView->pokedexList[entryNum].seen && !(sPokedexView->pokedexList[entryNum].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES))
     {
         for (u32 i = 0; text[i] != EOS; i++)
             text[i] = CHAR_HYPHEN;
@@ -2400,6 +2404,9 @@ void CreateMonSpritesAtPos(u16 selectedMon, u16 ignored)
     u8 i;
     u16 dexNum;
     u8 spriteId;
+    bool8 silhouetteAll;
+    bool8 silhouetteNoticed;
+    
     u32 scrollingMonX = 0x60;
     if (POKEDEX_PLUS_HGSS)
         scrollingMonX = 0x92;
@@ -2412,27 +2419,33 @@ void CreateMonSpritesAtPos(u16 selectedMon, u16 ignored)
 
     // Create top mon sprite
     dexNum = GetPokemonSpriteToDisplay(selectedMon - 1);
+    silhouetteAll = (!(sPokedexView->pokedexList[selectedMon - 1].seen) && HGSS_UNSEEN_MONS_AS_SILHOUETTES);
+    silhouetteNoticed = (sPokedexView->pokedexList[selectedMon - 1].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES); 
     if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50, silhouetteAll, silhouetteNoticed);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = -32;
     }
 
     // Create mid mon sprite
     dexNum = GetPokemonSpriteToDisplay(selectedMon);
+    silhouetteAll = (!(sPokedexView->pokedexList[selectedMon].seen) && HGSS_UNSEEN_MONS_AS_SILHOUETTES);
+    silhouetteNoticed = (sPokedexView->pokedexList[selectedMon].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES); 
     if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50, silhouetteAll, silhouetteNoticed);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = 0;
     }
 
     // Create bottom mon sprite
     dexNum = GetPokemonSpriteToDisplay(selectedMon + 1);
+    silhouetteAll = (!(sPokedexView->pokedexList[selectedMon + 1].seen) && HGSS_UNSEEN_MONS_AS_SILHOUETTES);
+    silhouetteNoticed = (sPokedexView->pokedexList[selectedMon + 1].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES); 
     if (dexNum != 0xFFFF)
     {
-        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50);
+        spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50, silhouetteAll, silhouetteNoticed);
         gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
         gSprites[spriteId].data[5] = 32;
     }
@@ -2491,6 +2504,8 @@ static void CreateScrollingPokemonSprite(u8 direction, u16 selectedMon)
     u16 dexNum;
     u8 spriteId;
     u32 scrollingMonX = 0x60;
+    bool8 silhouetteAll;
+    bool8 silhouetteNoticed;
     if (POKEDEX_PLUS_HGSS)
         scrollingMonX = 0x92;
 
@@ -2499,9 +2514,11 @@ static void CreateScrollingPokemonSprite(u8 direction, u16 selectedMon)
     {
     case 1: // up
         dexNum = GetPokemonSpriteToDisplay(selectedMon - 1);
+        silhouetteAll = (!(sPokedexView->pokedexList[selectedMon - 1].seen) && HGSS_UNSEEN_MONS_AS_SILHOUETTES);
+        silhouetteNoticed = (sPokedexView->pokedexList[selectedMon - 1].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES);
         if (dexNum != 0xFFFF)
         {
-            spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50);
+            spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50, silhouetteAll, silhouetteNoticed);
             gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
             gSprites[spriteId].data[5] = -64;
         }
@@ -2512,9 +2529,11 @@ static void CreateScrollingPokemonSprite(u8 direction, u16 selectedMon)
         break;
     case 2: // down
         dexNum = GetPokemonSpriteToDisplay(selectedMon + 1);
+        silhouetteAll = (!(sPokedexView->pokedexList[selectedMon + 1].seen) && HGSS_UNSEEN_MONS_AS_SILHOUETTES);
+        silhouetteNoticed = (sPokedexView->pokedexList[selectedMon + 1].silhouette && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES);
         if (dexNum != 0xFFFF)
         {
-            spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50);
+            spriteId = CreatePokedexMonSprite(dexNum, scrollingMonX, 0x50, silhouetteAll, silhouetteNoticed);
             gSprites[spriteId].callback = SpriteCB_PokedexListMonSprite;
             gSprites[spriteId].data[5] = 64;
         }
@@ -2625,7 +2644,7 @@ static bool8 TryDoInfoScreenScroll(void)
         {
             nextPokemon = GetNextPosition(1, nextPokemon, 0, sPokedexView->pokemonListCount - 1);
 
-            if (sPokedexView->pokedexList[nextPokemon].seen)
+            if (sPokedexView->pokedexList[nextPokemon].seen || (HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES && sPokedexView->pokedexList[nextPokemon].silhouette))
             {
                 selectedPokemon = nextPokemon;
                 break;
@@ -2650,7 +2669,7 @@ static bool8 TryDoInfoScreenScroll(void)
         {
             nextPokemon = GetNextPosition(0, nextPokemon, 0, sPokedexView->pokemonListCount - 1);
 
-            if (sPokedexView->pokedexList[nextPokemon].seen)
+            if (sPokedexView->pokedexList[nextPokemon].seen || (HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES && sPokedexView->pokedexList[nextPokemon].silhouette))
             {
                 selectedPokemon = nextPokemon;
                 break;
@@ -2690,13 +2709,15 @@ static u16 GetPokemonSpriteToDisplay(u16 index)
 {
     if (index >= NATIONAL_DEX_COUNT || sPokedexView->pokedexList[index].dexNum == 0xFFFF)
         return 0xFFFF;
-    else if (sPokedexView->pokedexList[index].seen)
-        return sPokedexView->pokedexList[index].dexNum;
-    else
+    else if (!sPokedexView->pokedexList[index].seen && !HGSS_UNSEEN_MONS_AS_SILHOUETTES && !HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES)
         return 0;
+    else if (!sPokedexView->pokedexList[index].silhouette && !sPokedexView->pokedexList[index].seen && !HGSS_UNSEEN_MONS_AS_SILHOUETTES)
+        return 0;
+    else
+        return sPokedexView->pokedexList[index].dexNum;
 }
 
-static u32 CreatePokedexMonSprite(enum NationalDexOrder num, s16 x, s16 y)
+static u32 CreatePokedexMonSprite(enum NationalDexOrder num, s16 x, s16 y, bool8 silhouetteAll, bool8 silhouetteNoticed)
 {
     u8 i;
 
@@ -2705,6 +2726,11 @@ static u32 CreatePokedexMonSprite(enum NationalDexOrder num, s16 x, s16 y)
         if (sPokedexView->monSpriteIds[i] == 0xFFFF)
         {
             u8 spriteId = CreateMonSpriteFromNationalDexNumber(num, x, y, i);
+
+            if (silhouetteAll && !silhouetteNoticed)
+                LoadPalette(sDexSilhouette_Pal, OBJ_PLTT_ID2(gSprites[spriteId].oam.paletteNum), PLTT_SIZE_4BPP);
+            if (silhouetteNoticed)
+                LoadPalette(sSeenOverworldDexSilhouette_Pal, OBJ_PLTT_ID2(gSprites[spriteId].oam.paletteNum), PLTT_SIZE_4BPP);
 
             gSprites[spriteId].oam.affineMode = ST_OAM_AFFINE_NORMAL;
             gSprites[spriteId].oam.priority = 3;
@@ -4123,7 +4149,7 @@ static void Task_ExitCaughtMonPage(u8 taskId)
         isShiny = (bool8)gTasks[taskId].tIsShiny;
         LoadDexMonPalette(taskId, isShiny);
 
-        if (POKEDEX_PLUS_HGSS)
+        if (sPokedexView)
         {
             FREE_AND_SET_NULL(sPokedexView);
         }
@@ -4490,9 +4516,13 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
     s8 retVal = 0;
 
     nationalDexNo--;
-    index = nationalDexNo / 8;
+    index = nationalDexNo / 8; // Locate one byte containing the relevant data
     bit = nationalDexNo % 8;
-    mask = 1 << bit;
+    mask = 1 << bit; // The mask is a bit, nudged over a number of places equal to the nat dex number remainder 8. 
+
+    if (caseID == FLAG_GET_ANY && !HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES) {
+        caseID = FLAG_GET_SEEN;
+    }
 
     switch (caseID)
     {
@@ -4500,13 +4530,30 @@ s8 GetSetPokedexFlag(enum NationalDexOrder nationalDexNo, u8 caseID)
         retVal = ((gSaveBlock1Ptr->dexSeen[index] & mask) != 0);
         break;
     case FLAG_GET_CAUGHT:
-         retVal = ((gSaveBlock1Ptr->dexCaught[index] & mask) != 0);
+        retVal = ((gSaveBlock1Ptr->dexCaught[index] & gSaveBlock1Ptr->dexSeen[index] & mask) != 0);// seen AND caught must both be set.
         break;
     case FLAG_SET_SEEN:
+        gSaveBlock1Ptr->dexCaught[index] &= ~mask; // perform "bitwise and" on "not mask", so the value matching the mask is set to 0 while the rest is unchanged.
+// Here's an alternative proposal for a bitwise operation if you would like to avoid troubleshooting code changes, at the cost of efficiency:
+        // gSaveBlock1Ptr->dexCaught[index] &= (~mask | gSaveBlock1Ptr->dexSeen[index]) // perform bitwise and on "not mask", so the value matching the mask is set to 0 while the rest is unchanged. But if it's already seen, do nothing. 
         gSaveBlock1Ptr->dexSeen[index] |= mask;
         break;
     case FLAG_SET_CAUGHT:
-        gSaveBlock1Ptr->dexCaught[index] |= mask;
+        gSaveBlock1Ptr->dexCaught[index] |= mask; 
+// alternative bitwise operation if you would like to avoid doing code changes:
+        // gSaveBlock1Ptr->dexSeen[index] |= mask;  // Consider adding this so it sets both.
+        break;
+    case FLAG_GET_SILHOUETTE:
+        retVal = (((gSaveBlock1Ptr->dexCaught[index] ^ gSaveBlock1Ptr->dexSeen[index]) & gSaveBlock1Ptr->dexCaught[index] & mask) != 0); // Seen and caught differ, and caught is set.
+        break;
+    case FLAG_SET_SILHOUETTE:
+        gSaveBlock1Ptr->dexCaught[index] |= mask; // Only sets caught. No need to clear seen.
+        break;
+    case FLAG_GET_ANY:
+        retVal = (((gSaveBlock1Ptr->dexSeen[index] | gSaveBlock1Ptr->dexCaught[index]) & mask) != 0);
+        break;
+    case FLAG_GET_NONE:
+        retVal = (((gSaveBlock1Ptr->dexSeen[index] | gSaveBlock1Ptr->dexCaught[index]) & mask) == 0);
         break;
     }
 

@@ -421,7 +421,7 @@ RusturfTunnel_Text_ComeAndGetSome:
 	.string "Come and get some, then!$"
 
 RusturfTunnel_Text_Peeko:
-	.string "[Peeko]: Pii pihyoh!$"
+	.string "{SPEAKER NAME_PEEKO}Pii pihyoh!$"
 
 RusturfTunnel_Text_GruntIntro:
 	.string "Grah, keelhaul it all!\p"
@@ -451,7 +451,7 @@ RusturfTunnel_Text_PeekoGladToSeeYouSafe:
 
 RusturfTunnel_Text_ThankYouLetsGoHomePeeko:
 	.string "[Peeko] owes her life to you!\p"
-	.string "They call me [Mr. Briney].\n"
+	.string "{SPEAKER NAME_BRINEY}They call me [Mr. Briney].\n"
 	.string "And, you are?\p"
 	.string "… … … … … … … …\n"
 	.string "… … … … … … … …\p"
@@ -463,7 +463,7 @@ RusturfTunnel_Text_ThankYouLetsGoHomePeeko:
 	.string "by the sea near [Petalburg Woods].\p"
 	.string "Come, [Peeko], we should make our way\n"
 	.string "home.\p"
-	.string "[Peeko]: Pihyoh!$"
+	.string "{SPEAKER NAME_PEEKO}Pihyoh!$"
 
 RusturfTunnel_Text_WhyCantTheyKeepDigging:
 	.string "… …\p"

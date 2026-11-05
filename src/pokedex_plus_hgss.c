@@ -72,11 +72,11 @@ static const u8 sText_Stats_EvStr1Str2[] = _("{STR_VAR_1}{STR_VAR_2}");
 static const u8 sText_Stats_MoveSelectedMax[] = _("{STR_VAR_1} / {STR_VAR_2}");
 static const u8 sText_Stats_MoveLevel[] = _("[Lv.]");
 static const u8 sText_Stats_Gender_0[] = _("♂");
-static const u8 sText_Stats_Gender_12_5[] = _("♀ 1/7 ♂"); //_("♀ 12.5 / 87.5 ♂");
-static const u8 sText_Stats_Gender_25[] = _("♀ 1/3 ♂");     //_("♀ 25 / 75 ♂");
-static const u8 sText_Stats_Gender_50[] = _("♀ 1/1 ♂");     //_("♀ 50 / 50 ♂");
-static const u8 sText_Stats_Gender_75[] = _("♀ 3/1 ♂");     //_("♀ 75 / 25 ♂");
-static const u8 sText_Stats_Gender_87_5[] = _("♀ 7/1 ♂");
+static const u8 sText_Stats_Gender_12_5[] = _("♀ 1:7 ♂"); //_("♀ 12.5 / 87.5 ♂");
+static const u8 sText_Stats_Gender_25[] = _("♀ 1:3 ♂");     //_("♀ 25 / 75 ♂");
+static const u8 sText_Stats_Gender_50[] = _("♀ 1:1 ♂");     //_("♀ 50 / 50 ♂");
+static const u8 sText_Stats_Gender_75[] = _("♀ 3:1 ♂");     //_("♀ 75 / 25 ♂");
+static const u8 sText_Stats_Gender_87_5[] = _("♀ 7:1 ♂");
 static const u8 sText_Stats_Gender_100[] = _("♀");
 static const u8 sText_Stats_CatchRate[] = _("[Catch]{0x5B}: ");
 static const u8 sText_Stats_CatchRate_Legend[] = _("[Legendary]");
@@ -202,7 +202,7 @@ extern EWRAM_DATA struct PokedexListItem *sPokedexListItem;
 static bool8 LoadPokedexListPage(u8);
 static void CreateInterfaceSprites(u8);
 static void LoadScreenSelectBarMain(u16);
-static void PrintMonInfo(u32 num, u32, u32 owned, u32 newEntry);
+static void PrintMonInfo(u32 num, u32, u32 owned, u32 newEntry, bool32 blankName);
 static void SetSpriteInvisibility(u8 spriteArrayId, bool8 invisible);
 static void CreateTypeIconSprites(void);
 
@@ -673,6 +673,7 @@ static bool8 LoadPokedexListPage(u8 page)
             // when returning to search results after selecting an evo, we have to restore
             // the original dexNum because the search results page doesn't rebuild the list
             sPokedexListItem->dexNum = sPokedexView->originalSearchSelectionNum;
+            sPokedexListItem->silhouette = GetSetPokedexFlag(sPokedexView->originalSearchSelectionNum, FLAG_GET_SILHOUETTE);
             sPokedexListItem->seen   = GetSetPokedexFlag(sPokedexView->originalSearchSelectionNum, FLAG_GET_SEEN);
             sPokedexListItem->owned  = GetSetPokedexFlag(sPokedexView->originalSearchSelectionNum, FLAG_GET_CAUGHT);
             sPokedexView->originalSearchSelectionNum = 0;
@@ -1333,7 +1334,7 @@ bool32 Task_TryLoadInfoScreen_HGSS(u8 taskId)
         gMain.state++;
         break;
     case 4:
-        PrintMonInfo(sPokedexListItem->dexNum, sPokedexView->dexMode == DEX_MODE_HOENN ? FALSE : TRUE, sPokedexListItem->owned, 0);
+        PrintMonInfo(sPokedexListItem->dexNum, sPokedexView->dexMode == DEX_MODE_HOENN ? FALSE : TRUE, sPokedexListItem->owned, 0, sPokedexListItem->silhouette);
         if (!sPokedexListItem->owned)
             LoadPalette(gPlttBufferUnfaded + 1, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(16 - 1));
         CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
@@ -1569,7 +1570,7 @@ void Task_DisplayCaughtMonDexPageHGSS(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 3:
-        PrintMonInfo(dexNum, IsNationalPokedexEnabled(), 1, 1);
+        PrintMonInfo(dexNum, IsNationalPokedexEnabled(), 1, 1, FALSE);
         CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
         CopyBgTilemapBufferToVram(2);
         CopyBgTilemapBufferToVram(3);
@@ -1747,7 +1748,7 @@ static void CreateTypeIconSprites(void)
 }
 
 // u32 value is re-used, but passed as a bool that's TRUE if national dex is enabled
-static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
+static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry, u32 blankText)
 {
     u8 str[16];
     u8 str2[32];
@@ -1764,7 +1765,7 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     ConvertIntToDecimalStringN(StringCopy(str, gText_NumberClear01), value, STR_CONV_MODE_LEADING_ZEROS, digitCount);
     PrintInfoScreenTextWhite(str, 123, 17);
     species = NationalPokedexNumToSpeciesForm(num);
-    if (species)
+    if (species && !(blankText && HGSS_OVERWORLD_NOTICED_AS_SILHOUETTES))
         name = GetSpeciesName(species);
     else
         name = sText_TenDashes;
@@ -3145,8 +3146,7 @@ static void Task_LoadEvolutionScreen(u8 taskId)
         if (sPokedexView->sEvoScreenData.numAllEvolutions > 0 && sPokedexView->sEvoScreenData.numSeen > 0)
         {
             u32 pos;
-            for (pos = 0; !sPokedexView->sEvoScreenData.seen[pos]; pos++)
-                ;
+            for (pos = 0; !sPokedexView->sEvoScreenData.seen[pos]; pos++);
             sPokedexView->sEvoScreenData.menuPos = pos;
             sPokedexView->sEvoScreenData.arrowSpriteId = CreateSprite(&gSpriteTemplate_Arrow, 7, 58 + 9 * pos, 0);
             gSprites[sPokedexView->sEvoScreenData.arrowSpriteId].animNum = 2;
@@ -3775,15 +3775,22 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                     StringAppend(gStringVar4, GetSpeciesName(evolutions[i].params[j].arg1)); //mon name
                     StringAppend(gStringVar4, COMPOUND_STRING(" in party"));
                     break;
-                case IF_IN_MAPSEC:
+                case IF_IN_AURA:
                     StringAppend(gStringVar4, COMPOUND_STRING("in "));
-                    StringCopy(gStringVar2, gRegionMapEntries[evolutions[i].params[j].arg1].name);
-                    StringAppend(gStringVar4, gStringVar2);
-                    break;
-                case IF_IN_MAP:
-                    StringAppend(gStringVar4, COMPOUND_STRING("in "));
-                    GetMapName(gStringVar2, Overworld_GetMapHeaderByGroupAndId(evolutions[i].params[j].arg1 >> 8, evolutions[i].params[j].arg1 & 0xFF)->regionMapSectionId, 0);
-                    StringAppend(gStringVar4, gStringVar2);
+                    switch (evolutions[i].params[j].arg1) {
+                        case MAP_AURA_ICY:
+                            StringAppend(gStringVar4, COMPOUND_STRING("an icy area"));
+                            break;
+                        case MAP_AURA_MOSSY:
+                            StringAppend(gStringVar4, COMPOUND_STRING("a mossy area"));
+                            break;
+                        case MAP_AURA_CHARGED:
+                            StringAppend(gStringVar4, COMPOUND_STRING("a special magnetic field"));
+                            break;
+                        default:
+                            StringAppend(gStringVar4, COMPOUND_STRING("an area"));
+                            break;
+                    }
                     break;
                 case IF_KNOWS_MOVE:
                     StringAppend(gStringVar4, COMPOUND_STRING("knows "));

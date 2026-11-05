@@ -54,6 +54,7 @@
 #include "string_util.h"
 #include "task.h"
 #include "tv.h"
+#include "util.h"
 #include "pokemon_summary_screen.h"
 #include "wild_encounter.h"
 #include "constants/abilities.h"
@@ -1101,28 +1102,11 @@ static void Debug_DestroyMenu_Full_Script(u8 taskId, const u8 *script)
 
 static void Debug_HandleInput_Numeric(u8 taskId, s32 min, s32 max, u32 digits)
 {
-    if (JOY_NEW(DPAD_UP))
-    {
-        gTasks[taskId].tInput += sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput > max)
-            gTasks[taskId].tInput = max;
-    }
-    if (JOY_NEW(DPAD_DOWN))
-    {
-        gTasks[taskId].tInput -= sPowersOfTen[gTasks[taskId].tDigit];
-        if (gTasks[taskId].tInput < min)
-            gTasks[taskId].tInput = min;
-    }
-    if (JOY_NEW(DPAD_LEFT))
-    {
-        if (gTasks[taskId].tDigit > 0)
-            gTasks[taskId].tDigit -= 1;
-    }
-    if (JOY_NEW(DPAD_RIGHT))
-    {
-        if (gTasks[taskId].tDigit < digits - 1)
-            gTasks[taskId].tDigit += 1;
-    }
+    s32 delta;
+    if ((delta = JOY_AXIS_NEW(DPAD_DOWN, DPAD_UP)) != 0)
+        SatAddPtr(&gTasks[taskId].tInput, delta * sPowersOfTen[gTasks[taskId].tDigit], min, max);
+    if ((delta = JOY_AXIS_NEW(DPAD_LEFT, DPAD_RIGHT)) != 0)
+        SatAddPtr(&gTasks[taskId].tDigit, delta, 0, (s32)digits - 1);
 }
 
 enum SongType { SONG_SE, SONG_MUS };
@@ -3172,8 +3156,8 @@ static void DebugAction_FlagsVars_PokedexFlags_All(u8 taskId)
 {
     for (enum NationalDexOrder i = 0; i < NATIONAL_DEX_COUNT; i++)
     {
-        GetSetPokedexFlag(i + 1, FLAG_SET_CAUGHT);
         GetSetPokedexFlag(i + 1, FLAG_SET_SEEN);
+        GetSetPokedexFlag(i + 1, FLAG_SET_CAUGHT);
     }
     Debug_DestroyMenu_Full(taskId);
     ScriptContext_Enable();
@@ -3194,8 +3178,8 @@ static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
         if (GetMonData(&gParties[B_TRAINER_PLAYER][partyId], MON_DATA_SANITY_HAS_SPECIES))
         {
             species = GetMonData(&gParties[B_TRAINER_PLAYER][partyId], MON_DATA_SPECIES);
-            GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
             GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_SEEN);
+            GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
         }
     }
 
@@ -3207,8 +3191,8 @@ static void DebugAction_FlagsVars_PokedexFlags_Reset(u8 taskId)
             if (GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SANITY_HAS_SPECIES))
             {
                 species = GetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], MON_DATA_SPECIES);
-                GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
                 GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_SEEN);
+                GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
             }
         }
     }

@@ -4,6 +4,7 @@
 void ItemUseOutOfBattle_Mail(u8 taskId);
 void ItemUseOutOfBattle_Bike(u8 taskId);
 void ItemUseOutOfBattle_Rod(u8 taskId);
+void ItemUseOutOfBattle_VariableRod(u8 taskId);
 void ItemUseOutOfBattle_Itemfinder(u8 taskId);
 void ItemUseOutOfBattle_PokeblockCase(u8 taskId);
 void ItemUseOutOfBattle_CoinCase(u8 taskId);
@@ -50,6 +51,17 @@ void ItemUseOutOfBattle_PokeFlute(u8 taskId);
 void ItemUseOutOfBattle_TownMap(u8 taskId);
 bool8 ItemfinderCheckForHiddenItems(const struct MapEvents *, u8);
 enum Direction GetDirectionToHiddenItem(s16, s16);
+
+void ItemUseOutOfBattle_Cut(u8); // field items start
+void ItemUseOutOfBattle_Fly(u8);
+void CB2_OpenFlyItemFromBag(void);
+void Task_OpenRegisteredFly(u8 taskId);
+void ItemUseOutOfBattle_Surf(u8 taskId);
+void ItemUseOutOfBattle_Strength(u8);
+void ItemUseOutOfBattle_Flash(u8 taskId);
+void ItemUseOutOfBattle_RockSmash(u8 taskId);
+void ItemUseOutOfBattle_Waterfall(u8 taskId);
+void ItemUseOutOfBattle_Dive(u8 taskId); // field items end
 
 enum {
     BALL_THROW_UNABLE_TWO_MONS,

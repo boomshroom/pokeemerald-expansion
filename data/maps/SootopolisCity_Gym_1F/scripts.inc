@@ -80,6 +80,7 @@ SootopolisCity_Gym_1F_Movement_FallThroughIce:
 	step_end
 
 SootopolisCity_Gym_1F_EventScript_Juan::
+	setspeaker SootopolisCity_Gym_Name_Juan
 	trainerbattle_single TRAINER_JUAN_1, SootopolisCity_Gym_1F_Text_JuanIntro, SootopolisCity_Gym_1F_Text_JuanDefeat, SootopolisCity_Gym_1F_EventScript_JuanDefeated, NO_MUSIC
 	specialvar VAR_RESULT, ShouldTryRematchBattle
 	goto_if_eq VAR_RESULT, TRUE, SootopolisCity_Gym_1F_EventScript_JuanRematch
@@ -93,6 +94,7 @@ SootopolisCity_Gym_1F_EventScript_JuanDefeated::
 	message SootopolisCity_Gym_1F_Text_ReceivedRainBadge
 	waitmessage
 	call Common_EventScript_PlayGymBadgeFanfare
+	setspeaker SootopolisCity_Gym_Name_Juan
 	msgbox SootopolisCity_Gym_1F_Text_ExplainRainBadgeTakeThis, MSGBOX_DEFAULT
 	setflag FLAG_DEFEATED_SOOTOPOLIS_GYM
 	setflag FLAG_BADGE08_GET
@@ -175,6 +177,9 @@ SootopolisCity_Gym_1F_EventScript_GymStatue::
 	releaseall
 	end
 
+SootopolisCity_Gym_Name_Juan:
+	.string "Juan$"
+
 SootopolisCity_Gym_1F_Text_GymGuideAdvice:
 	.string "Yo! How's it going, [Champion]-\n"
 	.string "bound {PLAYER}?\p"
@@ -233,7 +238,7 @@ SootopolisCity_Gym_1F_Text_JuanDefeat:
 	.string "you with this, the [Rain Badge]!$"
 
 SootopolisCity_Gym_1F_Text_ReceivedRainBadge:
-	.string "{PLAYER} received the [Rain Badge]\n"
+	.string "{SPEAKER NAME_NONE}{PLAYER} received the [Rain Badge]\n"
 	.string "from [Juan].$"
 
 SootopolisCity_Gym_1F_Text_ExplainRainBadgeTakeThis:
@@ -254,7 +259,7 @@ SootopolisCity_Gym_1F_Text_ExplainWaterPulse:
 	.string "… … … … … …$"
 
 SootopolisCity_Gym_1F_Text_RegisteredJuan:
-	.string "Registered [Gym Leader Juan]\n"
+	.string "{SPEAKER NAME_NONE}Registered [Gym Leader Juan]\n"
 	.string "in the [PokéNav].$"
 
 SootopolisCity_Gym_1F_Text_JuanPostBattle:

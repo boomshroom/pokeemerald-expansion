@@ -14,16 +14,20 @@
 #include "battle_ai_record.h"
 #include "battle_ai_util.h"
 #include "bg.h"
+#include "caps.h"
 #include "data.h"
 #include "item.h"
 #include "item_menu.h"
 #include "link.h"
-#include "main.h"
 #include "m4a.h"
+#include "main.h"
+#include "menu.h"
 #include "palette.h"
 #include "party_menu.h"
 #include "pokeball.h"
+#include "pokedex.h"
 #include "pokemon.h"
+#include "pokemon_summary_screen.h"
 #include "random.h"
 #include "recorded_battle.h"
 #include "reshow_battle_screen.h"
@@ -33,6 +37,7 @@
 #include "test_runner.h"
 #include "text.h"
 #include "trainer.h"
+#include "type_icons.h"
 #include "util.h"
 #include "window.h"
 #include "line_break.h"
@@ -46,11 +51,6 @@
 #include "constants/songs.h"
 #include "constants/trainers.h"
 #include "constants/rgb.h"
-#include "caps.h"
-#include "menu.h"
-#include "pokemon_summary_screen.h"
-#include "type_icons.h"
-#include "pokedex.h"
 #include "test/battle.h"
 
 static void PlayerHandleLoadMonSprite(enum BattlerId battler);
@@ -201,39 +201,19 @@ static void CompleteOnBattlerSpritePosX_0(enum BattlerId battler)
         BtlController_Complete(battler);
 }
 
-static enum Item GetPrevBall(enum Item ballId)
+static enum Item GetNextBall(enum Item ballId, s32 direction)
 {
-    s32 i;
-    enum PokeBall index = ItemIdToBallId(ballId);
+    s32 index = ItemIdToBallId(ballId);
     enum Item newBall = ITEM_NONE;
 
-    for (i = 0; i < POKEBALL_COUNT; i++)
+    for (s32 i = 0; i < POKEBALL_COUNT; i++)
     {
-        index--;
-        if (index == -1)
-            index = POKEBALL_COUNT - 1;
+        WrapAddPtr(&index, direction, 0, POKEBALL_COUNT - 1);
         newBall = gPokeBalls[index].itemId;
         if (CheckBagHasItem(newBall, 1))
             return newBall;
     }
-    return ballId;
-}
 
-static enum Item GetNextBall(enum Item ballId)
-{
-    s32 i;
-    enum PokeBall index = ItemIdToBallId(ballId);
-    enum Item newBall = ITEM_NONE;
-
-    for (i = 0; i < POKEBALL_COUNT; i++)
-    {
-        index++;
-        if (index == POKEBALL_COUNT)
-            index = 0;
-        newBall = gPokeBalls[index].itemId;
-        if (CheckBagHasItem(newBall, 1))
-            return newBall;
-    }
     return ballId;
 }
 
@@ -265,27 +245,16 @@ static void HandleInputChooseAction(enum BattlerId battler)
 
         if (gBattleStruct->ackBallUseBtn)
         {
-            if (JOY_HELD(B_LAST_USED_BALL_BUTTON) && (JOY_NEW(DPAD_DOWN) || JOY_NEW(DPAD_RIGHT)))
+            s32 delta = JOY_AXIS_NEW(DPAD_UP | DPAD_LEFT, DPAD_DOWN | DPAD_RIGHT);
+            if (JOY_HELD(B_LAST_USED_BALL_BUTTON) && delta != 0)
             {
                 bool32 sameBall = FALSE;
-                u32 nextBall = GetNextBall(gBallToDisplay);
+                enum Item nextBall = GetNextBall(gBallToDisplay, delta);
                 gBattleStruct->ballSwapped = TRUE;
                 if (gBallToDisplay == nextBall)
                     sameBall = TRUE;
                 else
                     gBallToDisplay = nextBall;
-                SwapBallToDisplay(sameBall);
-                PlaySE(SE_SELECT);
-            }
-            else if (JOY_HELD(B_LAST_USED_BALL_BUTTON) && (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_LEFT)))
-            {
-                bool32 sameBall = FALSE;
-                u32 prevBall = GetPrevBall(gBallToDisplay);
-                gBattleStruct->ballSwapped = TRUE;
-                if (gBallToDisplay == prevBall)
-                    sameBall = TRUE;
-                else
-                    gBallToDisplay = prevBall;
                 SwapBallToDisplay(sameBall);
                 PlaySE(SE_SELECT);
             }
@@ -724,6 +693,8 @@ void HandleInputChooseMove(enum BattlerId battler)
     if (JOY_NEW(A_BUTTON) && !gBattleStruct->descriptionSubmenu)
     {
         TryToHideMoveInfoWindow();
+        if (B_MOVE_TYPE_SPRITES)
+            TryToHideMoveTypeIconSpriteWithDelay(MOVE_TYPE_ICON_DO_MOVE_DELAY);
         PlaySE(SE_SELECT);
 
         enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, moveInfo->moves[gMoveSelectionCursor[battler]]);
@@ -816,7 +787,7 @@ void HandleInputChooseMove(enum BattlerId battler)
             break;
         }
     }
-    else if ((JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)  && !gBattleStruct->descriptionSubmenu)
+    else if ((JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59) && !gBattleStruct->descriptionSubmenu)
     {
         PlaySE(SE_SELECT);
         gBattleStruct->gimmick.playerSelect = FALSE;
@@ -831,6 +802,8 @@ void HandleInputChooseMove(enum BattlerId battler)
             HideGimmickTriggerSprite();
             BtlController_Complete(battler);
             TryToHideMoveInfoWindow();
+            if (B_MOVE_TYPE_SPRITES)
+                TryToHideMoveTypeIconSpriteWithDelay(MOVE_TYPE_ICON_BACK_MENU_DELAY);
         }
     }
     else if (JOY_NEW(DPAD_LEFT) && !gBattleStruct->zMoveViewing)
@@ -1779,11 +1752,32 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
         struct Pokemon *mon = GetBattlerMon(battler);
         type = CheckDynamicMoveType(mon, move, battler, MON_IN_BATTLE);
     }
-    end = StringCopy(txtPtr, gTypesInfo[type].name);
 
-    PrependFontIdToFit(txtPtr, end, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_TYPE) - 25);
+    if (B_MOVE_TYPE_SPRITES)
+    {
+        LoadTypeIconForMoveInfo(type);
+    }
+    else
+    {
+        end = StringCopy(txtPtr, gTypesInfo[type].name);
+        PrependFontIdToFit(txtPtr, end, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_TYPE) - 25);
+    }
+
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
 }
+
+static const u8 sMoveDescNeutralColors[3] = {14, TEXT_DYNAMIC_COLOR_4, TEXT_DYNAMIC_COLOR_6};
+static const u8 sMoveDescPositiveColors[3] = {14, TEXT_COLOR_GREEN, TEXT_COLOR_LIGHT_RED};
+static const u8 sMoveDescNegativeColors[3] = {14, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY};
+
+static u8 *AppendMoveDescColors(u8 *dest, const u8 *colors)
+{
+    dest = WriteColorChangeControlCode(dest, 0, colors[1]);
+    dest = WriteColorChangeControlCode(dest, 2, colors[0]);
+    dest = WriteColorChangeControlCode(dest, 1, colors[2]);
+    return dest;
+}
+
 
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
@@ -1798,53 +1792,162 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct*)(&gBattleResources->bufferA[battler][4]);
     enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
+    enum Move displayMove = move;
     u16 pwr = GetMovePower(move);
     u16 acc = GetMoveAccuracy(move);
+    u16 basePwr = pwr;
+    u16 baseAcc = acc;
     enum DamageCategory cat = GetBattleMoveCategory(move);
+    enum BattleMoveEffects moveEffect = GetMoveEffect(move);
+    bool32 isMaxMove = (GetActiveGimmick(battler) == GIMMICK_DYNAMAX
+                     || IsGimmickSelected(battler, GIMMICK_DYNAMAX));
 
-    if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX || IsGimmickSelected(battler, GIMMICK_DYNAMAX))
+    if (isMaxMove)
     {
         pwr = GetMaxMovePower(move, move);
         move = GetMaxMove(battler, move);
         acc = 0;
+        basePwr = pwr;
+        baseAcc = acc;
+    }
+    else if (B_DYNAMIC_MOVE_INFO
+        && move != MOVE_NONE && move != MOVE_UNAVAILABLE
+        && moveEffect != EFFECT_KNOCK_OFF
+        && moveEffect != EFFECT_BRINE
+        && moveEffect != EFFECT_LOW_KICK)
+    {
+        struct DamageContext ctx = {0};
+        struct BattleCalcValues cv = {0};
+
+        ctx.battlerAtk = battler;
+        ctx.battlerDef = GetOppositeBattler(battler);
+        ctx.move = move;
+        ctx.moveType = CheckDynamicMoveType(GetBattlerMon(battler), move, battler, MON_IN_BATTLE);
+        ctx.weather = gBattleWeather;
+        ctx.updateFlags = FALSE;
+        ctx.abilities[battler] = GetBattlerAbility(battler);
+        // ctx.abilityDef = ABILITY_NONE;
+        ctx.holdEffects[battler] = GetBattlerHoldEffect(battler);
+        // ctx.holdEffectDef = HOLD_EFFECT_NONE;
+        ctx.chosenMove = move;
+
+        if (IsBattleMoveStatus(move))
+            pwr = 0;
+        else
+            pwr = CalcMoveBasePowerAfterModifiers(&ctx);
+
+        cv.battlerAtk = battler;
+        cv.battlerDef = GetOppositeBattler(battler);
+        cv.move = move;
+        cv.abilities[battler] = GetBattlerAbility(battler);
+        cv.holdEffects[battler] = GetBattlerHoldEffect(battler);
+
+        acc = GetTotalAccuracy(&cv, gBattleWeather).totalAccuracy;
+
+        if (acc > 100)
+            acc = 100;
     }
 
-    u8 pwr_num[3], acc_num[3];
+    u8 pwr_num[4], acc_num[4];
     u8 cat_desc[7] = _("CAT: ");
     u8 pwr_desc[7] = _("PWR: ");
     u8 acc_desc[7] = _("ACC: ");
     u8 cat_start[] = _("{CLEAR_TO 3}");
     u8 pwr_start[] = _("{CLEAR_TO 56}");
     u8 acc_start[] = _("{CLEAR_TO 108}");
+// <<<<<<< HEAD
+//     LoadMessageBoxAndBorderGfx();
+//     DrawStdWindowFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
+//     if (pwr < 2)
+//         StringCopy(pwr_num, gText_BattleSwitchWhich5);
+//     else
+//         ConvertIntToDecimalStringN(pwr_num, pwr, STR_CONV_MODE_LEFT_ALIGN, 3);
+//     if (acc < 2)
+//         StringCopy(acc_num, gText_BattleSwitchWhich5);
+//     else
+//         ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
+//     StringCopy(gDisplayedStringBattle, cat_start);
+//     StringAppend(gDisplayedStringBattle, cat_desc);
+//     StringAppend(gDisplayedStringBattle, pwr_start);
+//     StringAppend(gDisplayedStringBattle, pwr_desc);
+//     StringAppend(gDisplayedStringBattle, pwr_num);
+//     StringAppend(gDisplayedStringBattle, acc_start);
+//     StringAppend(gDisplayedStringBattle, acc_desc);
+//     StringAppend(gDisplayedStringBattle, acc_num);
+//     u8 *descStart = StringAppend(gDisplayedStringBattle, gText_NewLine);
+//     u8 *descEnd = StringAppend(gDisplayedStringBattle, GetMoveDescription(move));
+//     WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
+// =======
+    u8 pwr_value_start[] = _("{CLEAR_TO 74}");
+    u8 acc_value_start[] = _("{CLEAR_TO 130}");
+
+    // Display power
+    if (pwr < 2) // Status move or no power
+    {
+        StringCopy(pwr_num, gText_BattleSwitchWhich5); // Use "-" for no power
+    }
+    else
+    {
+        ConvertIntToDecimalStringN(pwr_num, pwr, STR_CONV_MODE_LEFT_ALIGN, 3);
+    }
+
+    // Display accuracy
+    if (acc < 2) // No accuracy specified
+    {
+        StringCopy(acc_num, gText_BattleSwitchWhich5); // Use "-" for no accuracy
+    }
+    else
+    {
+        ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
+    }
+
+    // Choose text colors
+    const u8 *pwrColors = sMoveDescNeutralColors;
+    const u8 *accColors = sMoveDescNeutralColors;
+
+    if (B_DYNAMIC_MOVE_INFO_COLORS)
+    {
+        if (pwr > basePwr)
+            pwrColors = sMoveDescPositiveColors;
+        else if (pwr < basePwr)
+            pwrColors = sMoveDescNegativeColors;
+
+        if (acc > baseAcc)
+            accColors = sMoveDescPositiveColors;
+        else if (acc < baseAcc)
+            accColors = sMoveDescNegativeColors;
+    }
+
+    // Prepare the main description text for B_WIN_MOVE_DESCRIPTION
+    u8 *txtPtr = gDisplayedStringBattle;
+
+    txtPtr = StringCopy(txtPtr, cat_start);
+    txtPtr = StringCopy(txtPtr, cat_desc);
+    txtPtr = StringCopy(txtPtr, pwr_start);
+    txtPtr = StringCopy(txtPtr, pwr_desc);
+    txtPtr = StringCopy(txtPtr, pwr_value_start);
+    txtPtr = AppendMoveDescColors(txtPtr, pwrColors);
+    txtPtr = StringCopy(txtPtr, pwr_num);
+    txtPtr = AppendMoveDescColors(txtPtr, sMoveDescNeutralColors);
+    txtPtr = StringCopy(txtPtr, acc_start);
+    txtPtr = StringCopy(txtPtr, acc_desc);
+    txtPtr = StringCopy(txtPtr, acc_value_start);
+    txtPtr = AppendMoveDescColors(txtPtr, accColors);
+    txtPtr = StringCopy(txtPtr, acc_num);
+    txtPtr = AppendMoveDescColors(txtPtr, sMoveDescNeutralColors);
+    txtPtr = StringCopy(txtPtr, gText_NewLine);
+    StringCopy(txtPtr, GetMoveDescription(displayMove));
+
+    // Draw the main description box with a border
     LoadMessageBoxAndBorderGfx();
     DrawStdWindowFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
-    if (pwr < 2)
-        StringCopy(pwr_num, gText_BattleSwitchWhich5);
-    else
-        ConvertIntToDecimalStringN(pwr_num, pwr, STR_CONV_MODE_LEFT_ALIGN, 3);
-    if (acc < 2)
-        StringCopy(acc_num, gText_BattleSwitchWhich5);
-    else
-        ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
-    StringCopy(gDisplayedStringBattle, cat_start);
-    StringAppend(gDisplayedStringBattle, cat_desc);
-    StringAppend(gDisplayedStringBattle, pwr_start);
-    StringAppend(gDisplayedStringBattle, pwr_desc);
-    StringAppend(gDisplayedStringBattle, pwr_num);
-    StringAppend(gDisplayedStringBattle, acc_start);
-    StringAppend(gDisplayedStringBattle, acc_desc);
-    StringAppend(gDisplayedStringBattle, acc_num);
-    u8 *descStart = StringAppend(gDisplayedStringBattle, gText_NewLine);
-    u8 *descEnd = StringAppend(gDisplayedStringBattle, GetMoveDescription(move));
-    WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_DESCRIPTION);
 
+    // Draw the category icon as usual
     if (gCategoryIconSpriteId == 0xFF)
         gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 38, 64, 1);
 
     StartSpriteAnim(&gSprites[gCategoryIconSpriteId], cat);
-
-    CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_FULL);
 }
 
 void MoveSelectionCreateCursorAt(enum MoveSlot cursorPosition, u8 baseTileNum)
@@ -2174,6 +2277,8 @@ void PlayerHandleChooseMove(enum BattlerId battler)
 void InitMoveSelectionsVarsAndStrings(enum BattlerId battler)
 {
     LoadTypeIcons(battler);
+    if (B_MOVE_TYPE_SPRITES)
+        LoadMoveTypeIconSpritesAndPalettes();
     MoveSelectionDisplayMoveNames(battler);
     gMultiUsePlayerCursor = 0xFF;
     MoveSelectionCreateCursorAt(gMoveSelectionCursor[battler], 0);

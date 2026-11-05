@@ -133,6 +133,14 @@
 #define JOY_HELD_RAW(button) TEST_BUTTON(gMain.heldKeysRaw, button)
 #define JOY_REPEAT(button) TEST_BUTTON(gMain.newAndRepeatedKeys, button)
 
+// Returns 0 if 'plusButton' and 'minusButton' are in the same state,
+// otherwise returns 1 if 'plusButton' is active or -1 if 'minusButton'
+// is active.
+s32 TestButtonAxis(u32 field, u32 plusButton, u32 minusButton);
+#define JOY_AXIS_NEW(minusButton, plusButton) TestButtonAxis(gMain.newKeys, minusButton, plusButton)
+#define JOY_AXIS_HELD(minusButton, plusButton) TestButtonAxis(gMain.heldKeys, minusButton, plusButton)
+#define JOY_AXIS_REPEAT(minusButton, plusButton) TestButtonAxis(gMain.newAndRepeatedKeys, minusButton, plusButton)
+
 #define S16TOPOSFLOAT(val)   \
 ({                           \
     s16 v = (val);           \
@@ -294,7 +302,7 @@ struct SaveBlock3
     u8 itemFlags[ITEM_FLAGS_COUNT];
 #endif
 #if USE_DEXNAV_SEARCH_LEVELS == TRUE
-    u8 dexNavSearchLevels[NUM_SPECIES];
+    u8 dexNavSearchLevels[NUM_SPECIES_ENCOUNTERABLE];
 #endif
     u8 dexNavChain;
 #if APRICORN_TREE_COUNT > 0
@@ -365,7 +373,7 @@ struct PyramidBag
 
 struct BerryCrush
 {
-    u16 pressingSpeeds[4]; // For the record with each possible group size, 2-5 players
+    u16 pressingSpeeds[5]; // For the record with each possible group size, 2-5 players
     u32 berryPowderAmount;
     u32 unk;
 };
@@ -1114,9 +1122,10 @@ struct Bag
 {
     struct ItemSlot items[BAG_ITEMS_COUNT];
     struct ItemSlot keyItems[BAG_KEYITEMS_COUNT];
-    struct ItemSlot pokeBalls[BAG_POKEBALLS_COUNT];
-    struct ItemSlot TMsHMs[BAG_TMHM_COUNT];
-    struct ItemSlot berries[BAG_BERRIES_COUNT];
+    struct ItemSlot vestigial[89];
+    u32 pokeBalls[10];
+    u8 TMsHMs[16];
+    u32 berries[23];
 };
 
 struct SaveBlock1

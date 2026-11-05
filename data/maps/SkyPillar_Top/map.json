@@ -14,6 +14,7 @@
   "show_map_name": true,
   "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
   "connections": null,
+  "floor_number": 127,
   "object_events": [
     {
       "local_id": "LOCALID_RAYQUAZA_SLEEPING",
@@ -30,7 +31,7 @@
       "flag": "FLAG_HIDE_SKY_PILLAR_TOP_RAYQUAZA"
     },
     {
-      "graphics_id": "OBJ_EVENT_GFX_RAYQUAZA_STILL",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(RAYQUAZA_MEGA)",
       "x": 14,
       "y": 6,
       "elevation": 3,

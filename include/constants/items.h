@@ -1052,13 +1052,38 @@ enum __attribute__((packed)) Item
     ITEM_TATSUGIRINITE = 872,
     ITEM_GLIMMORANITE = 873,
 
+    // Field Move Tools
+    ITEM_CUT_TOOL,
+    ITEM_FLY_TOOL,
+    ITEM_SURF_TOOL,
+    ITEM_STRENGTH_TOOL,
+    ITEM_FLASH_TOOL,
+    ITEM_ROCK_SMASH_TOOL,
+    ITEM_WATERFALL_TOOL,
+    ITEM_DIVE_TOOL,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
+
+    ITEM_VARIABLE_ROD = ITEM_OLD_ROD,
 };
 
 // A special item id associated with "Cancel"/"Exit" etc. in a list of items or decorations
 // Its icon is defined at ITEMS_COUNT as the "return to field" arrow
 #define ITEM_LIST_END 0xFFFF
+
+/* Each of these TM_HM enums corresponds an index in the list of TMs + HMs item ids in
+ * gTMHMItemMoveIds. The index for an item can be retrieved with GetItemTMHMIndex below.
+ */
+#define UNPACK_TM_HM_ENUM(_tmHm) CAT(ENUM_TM_HM_, _tmHm),
+enum TMHMIndex
+{
+    FOREACH_TMHM(UNPACK_TM_HM_ENUM)
+    NUM_ALL_MACHINES,
+    NUM_TECHNICAL_MACHINES = (0 FOREACH_TM(PLUS_ONE)),
+    NUM_HIDDEN_MACHINES = (0 FOREACH_HM(PLUS_ONE)),
+};
+#undef UNPACK_TM_HM_ENUM
 
 #if B_CONFUSE_BERRIES_HEAL >= GEN_8
     #define CONFUSE_BERRY_HEAL_FRACTION 3

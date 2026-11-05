@@ -31,6 +31,8 @@
 #include "config/summary_screen.h"
 #include "config/wild_encounter.h"
 #include "config/bxpy.h"
+#include "constants/pokeball.h"
+#include "constants/items.h"
 
 // Invalid Versions show as "----------" in Gen 4 and Gen 5's summary screen.
 // In Gens 6 and 7, invalid versions instead show "a distant land" in the summary screen.
@@ -124,7 +126,7 @@ enum PartyBattleOrder
 #define MAIL_COUNT (10 + PARTY_SIZE)
 #define SECRET_BASES_COUNT 20
 #define POKE_NEWS_COUNT 16
-#define PC_ITEMS_COUNT 50
+#define PC_ITEMS_COUNT 0
 #define OBJECT_EVENT_TEMPLATES_COUNT 64
 #define DECOR_MAX_SECRET_BASE 16
 #define DECOR_MAX_PLAYERS_HOUSE 12
@@ -139,11 +141,11 @@ enum PartyBattleOrder
 
 enum BagCounts
 {
-    BAG_ITEMS_COUNT = 30,
+    BAG_ITEMS_COUNT = (30 + 50),
     BAG_KEYITEMS_COUNT = 30,
-    BAG_POKEBALLS_COUNT = 16,
-    BAG_TMHM_COUNT = 64,
-    BAG_BERRIES_COUNT = 46,
+    BAG_POKEBALLS_COUNT = POKEBALL_COUNT,
+    BAG_TMHM_COUNT = NUM_ALL_MACHINES + 1,
+    BAG_BERRIES_COUNT = NUM_BERRIES + 1,
 };
 
 // Number of facilities for Ranking Hall.
@@ -220,7 +222,10 @@ enum TrainerGender
 {
     TRAINER_GENDER_MALE,
     TRAINER_GENDER_FEMALE,
+    TRAINER_GENDER_OTHER,
     TRAINER_GENDER_COUNT,
+
+    PLAYER_GENDER_COUNT = TRAINER_GENDER_OTHER,
 };
 
 #define NUM_BARD_SONG_WORDS    6
