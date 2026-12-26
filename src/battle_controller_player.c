@@ -1770,14 +1770,48 @@ static const u8 sMoveDescNeutralColors[3] = {14, TEXT_DYNAMIC_COLOR_4, TEXT_DYNA
 static const u8 sMoveDescPositiveColors[3] = {14, TEXT_COLOR_GREEN, TEXT_COLOR_LIGHT_RED};
 static const u8 sMoveDescNegativeColors[3] = {14, TEXT_COLOR_WHITE, TEXT_COLOR_LIGHT_GRAY};
 
-static u8 *AppendMoveDescColors(u8 *dest, const u8 *colors)
+static void AppendMoveDescColors(struct StringBuilder *sb, const u8 *colors)
 {
-    dest = WriteColorChangeControlCode(dest, 0, colors[1]);
-    dest = WriteColorChangeControlCode(dest, 2, colors[0]);
-    dest = WriteColorChangeControlCode(dest, 1, colors[2]);
-    return dest;
+    u8 buffer[16] = { EOS };
+    u8 *txt_ptr = &buffer[0];
+    txt_ptr = WriteColorChangeControlCode(txt_ptr, 0, colors[1]);
+    txt_ptr = WriteColorChangeControlCode(txt_ptr, 2, colors[0]);
+    txt_ptr = WriteColorChangeControlCode(txt_ptr, 1, colors[2]);
+    SB_Append(sb, buffer);
 }
 
+static void AppendColoredStat(struct StringBuilder *sb, u16 stat, u16 base) {
+    if (stat < 2)
+    {
+        // SB_AppendChar(sb, _('-'));
+        SB_AppendChar(sb, CHAR_HYPHEN);
+    }
+    else if (B_DYNAMIC_MOVE_INFO_COLORS && stat != base)
+    {
+        AppendMoveDescColors(sb, stat < base ? sMoveDescNegativeColors : sMoveDescPositiveColors);
+        SB_AppendDec(sb, stat, STR_CONV_MODE_LEFT_ALIGN, 3);
+        AppendMoveDescColors(sb, sMoveDescNeutralColors);
+    }
+    else
+    {
+        SB_AppendDec(sb, stat, STR_CONV_MODE_LEFT_ALIGN, 3);
+    }
+}
+
+static void AppendFitFont(struct StringBuilder *sb, const u8 *src, u32 fontId, u32 width)
+{
+    u32 fitFontId = GetFontIdToFit(src, fontId, 0, width);
+    if (fitFontId != fontId)
+    {
+        u8 switchFont[4] = {EXT_CTRL_CODE_BEGIN, EXT_CTRL_CODE_FONT, fitFontId, EOS};
+        SB_Append(sb, switchFont);
+        SB_Append(sb, src);
+        switchFont[2] = fontId;
+        SB_Append(sb, switchFont);
+    } else {
+        SB_Append(sb, src);
+    }
+}
 
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
@@ -1848,100 +1882,21 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
             acc = 100;
     }
 
-    u8 pwr_num[4], acc_num[4];
-    u8 cat_desc[7] = _("CAT: ");
-    u8 pwr_desc[7] = _("PWR: ");
-    u8 acc_desc[7] = _("ACC: ");
-    u8 cat_start[] = _("{CLEAR_TO 3}");
-    u8 pwr_start[] = _("{CLEAR_TO 56}");
-    u8 acc_start[] = _("{CLEAR_TO 108}");
-// <<<<<<< HEAD
-//     LoadMessageBoxAndBorderGfx();
-//     DrawStdWindowFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
-//     if (pwr < 2)
-//         StringCopy(pwr_num, gText_BattleSwitchWhich5);
-//     else
-//         ConvertIntToDecimalStringN(pwr_num, pwr, STR_CONV_MODE_LEFT_ALIGN, 3);
-//     if (acc < 2)
-//         StringCopy(acc_num, gText_BattleSwitchWhich5);
-//     else
-//         ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
-//     StringCopy(gDisplayedStringBattle, cat_start);
-//     StringAppend(gDisplayedStringBattle, cat_desc);
-//     StringAppend(gDisplayedStringBattle, pwr_start);
-//     StringAppend(gDisplayedStringBattle, pwr_desc);
-//     StringAppend(gDisplayedStringBattle, pwr_num);
-//     StringAppend(gDisplayedStringBattle, acc_start);
-//     StringAppend(gDisplayedStringBattle, acc_desc);
-//     StringAppend(gDisplayedStringBattle, acc_num);
-//     u8 *descStart = StringAppend(gDisplayedStringBattle, gText_NewLine);
-//     u8 *descEnd = StringAppend(gDisplayedStringBattle, GetMoveDescription(move));
-//     WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
-// =======
-    u8 pwr_value_start[] = _("{CLEAR_TO 74}");
-    u8 acc_value_start[] = _("{CLEAR_TO 130}");
-
-    // Display power
-    if (pwr < 2) // Status move or no power
-    {
-        StringCopy(pwr_num, gText_BattleSwitchWhich5); // Use "-" for no power
-    }
-    else
-    {
-        ConvertIntToDecimalStringN(pwr_num, pwr, STR_CONV_MODE_LEFT_ALIGN, 3);
-    }
-
-    // Display accuracy
-    if (acc < 2) // No accuracy specified
-    {
-        StringCopy(acc_num, gText_BattleSwitchWhich5); // Use "-" for no accuracy
-    }
-    else
-    {
-        ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
-    }
-
-    // Choose text colors
-    const u8 *pwrColors = sMoveDescNeutralColors;
-    const u8 *accColors = sMoveDescNeutralColors;
-
-    if (B_DYNAMIC_MOVE_INFO_COLORS)
-    {
-        if (pwr > basePwr)
-            pwrColors = sMoveDescPositiveColors;
-        else if (pwr < basePwr)
-            pwrColors = sMoveDescNegativeColors;
-
-        if (acc > baseAcc)
-            accColors = sMoveDescPositiveColors;
-        else if (acc < baseAcc)
-            accColors = sMoveDescNegativeColors;
-    }
-
     // Prepare the main description text for B_WIN_MOVE_DESCRIPTION
-    u8 *txtPtr = gDisplayedStringBattle;
+    struct StringBuilder sb = ArrayStringBuilder(gDisplayedStringBattle);
 
-    txtPtr = StringCopy(txtPtr, cat_start);
-    txtPtr = StringCopy(txtPtr, cat_desc);
-    txtPtr = StringCopy(txtPtr, pwr_start);
-    txtPtr = StringCopy(txtPtr, pwr_desc);
-    txtPtr = StringCopy(txtPtr, pwr_value_start);
-    txtPtr = AppendMoveDescColors(txtPtr, pwrColors);
-    txtPtr = StringCopy(txtPtr, pwr_num);
-    txtPtr = AppendMoveDescColors(txtPtr, sMoveDescNeutralColors);
-    txtPtr = StringCopy(txtPtr, acc_start);
-    txtPtr = StringCopy(txtPtr, acc_desc);
-    txtPtr = StringCopy(txtPtr, acc_value_start);
-    txtPtr = AppendMoveDescColors(txtPtr, accColors);
-    txtPtr = StringCopy(txtPtr, acc_num);
-    txtPtr = AppendMoveDescColors(txtPtr, sMoveDescNeutralColors);
-    txtPtr = StringCopy(txtPtr, gText_NewLine);
-    StringCopy(txtPtr, GetMoveDescription(displayMove));
+    SB_Append(&sb, "{CLEAR_TO 3}CAT: ");
+    SB_Append(&sb, "{CLEAR_TO 56}PWR: {CLEAR_TO 74}");
+    AppendColoredStat(&sb, pwr, basePwr);
+    SB_Append(&sb, "{CLEAR_TO 108}ACC: {CLEAR_TO 130}");
+    AppendColoredStat(&sb, acc, baseAcc);
+    SB_AppendChar(&sb, CHAR_NEWLINE);
+    AppendFitFont(&sb, GetMoveDescription(displayMove), FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
 
     // Draw the main description box with a border
     LoadMessageBoxAndBorderGfx();
     DrawStdWindowFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_DESCRIPTION);
+    BattlePutTextOnWindow(SB_Get(&sb), B_WIN_MOVE_DESCRIPTION);
 
     // Draw the category icon as usual
     if (gCategoryIconSpriteId == 0xFF)
