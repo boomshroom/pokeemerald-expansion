@@ -14,6 +14,7 @@
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
 #include "pokemon_storage_system.h"
+#include "swsh_storage_system.h"
 #include "script.h"
 #include "string_util.h"
 #include "strings.h"
@@ -150,7 +151,14 @@ static void Task_ChooseBoxMon(u8 taskId)
     if (!gPaletteFade.active)
     {
         CleanupOverworldWindowsAndTilemaps();
-        ChooseMonFromStorage();
+        if (SWSH_STORAGE_SYSTEM)
+        {
+            ChooseMonFromStorage_SwSh();
+        }
+        else
+        {
+            ChooseMonFromStorage();
+        }
         DestroyTask(taskId);
     }
 }

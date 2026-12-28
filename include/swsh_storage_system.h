@@ -2,6 +2,7 @@
 #define GUARD_SWSH_STORAGE_SYSTEM_H
 
 #include "constants/form_change_types.h"
+#include "pokemon_icon.h"
 
 #define SWSH_STORAGE_SYSTEM TRUE
 
