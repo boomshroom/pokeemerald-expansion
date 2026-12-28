@@ -29,6 +29,7 @@
 #include "constants/moves.h"
 #include "constants/party_menu.h"
 #include "constants/region_map_sections.h"
+#include "trait_inheritence.h"
 
 #define IS_DITTO(species) (gSpeciesInfo[species].eggGroups[0] == EGG_GROUP_DITTO || gSpeciesInfo[species].eggGroups[1] == EGG_GROUP_DITTO)
 
@@ -614,64 +615,67 @@ void TriggerPendingDaycareEgg(void)
 
 void InheritIVs(struct Pokemon *egg, struct DayCare *daycare)
 {
-    u32 i, iv;
-    u32 slot = 0;
-    enum Stat powerStat = STAT_HP;
-    u32 start = 0;
-    u32 powerItemCount = 0;
-    u8 selectedIvs[5] = {0};
-    u8 availableIVs[NUM_STATS];
+    u32 ivs = BlendIVs(daycare);
+    SetMonData(egg, MON_DATA_IVS, &ivs);
+    CalculateMonStats(egg);
+    // u32 i, iv;
+    // u32 slot = 0;
+    // enum Stat powerStat = STAT_HP;
+    // u32 start = 0;
+    // u32 powerItemCount = 0;
+    // u8 selectedIvs[5] = {0};
+    // u8 availableIVs[NUM_STATS];
 
-    u32 randParents = RandomUniform(RNG_DAYCARE_PICK_IVS_PARENT, 0, 31); // 2^5 1 parent/bit for each selected stat, -1 because 0 is included
-    u32 randIv = RandomUniform(RNG_DAYCARE_INHERITED_STATS, 0, 719); // 6! is the maximum number of stat combination, -1 because 0 is included
+    // u32 randParents = RandomUniform(RNG_DAYCARE_PICK_IVS_PARENT, 0, 31); // 2^5 1 parent/bit for each selected stat, -1 because 0 is included
+    // u32 randIv = RandomUniform(RNG_DAYCARE_INHERITED_STATS, 0, 719); // 6! is the maximum number of stat combination, -1 because 0 is included
 
-    for (i = 0; i < NUM_STATS; i++)
-    {
-        availableIVs[i] = i;
-    }
+    // for (i = 0; i < NUM_STATS; i++)
+    // {
+    //     availableIVs[i] = i;
+    // }
 
-    u32 howManyIVs = 3;
-    for (i = 0; i < DAYCARE_MON_COUNT; i++)
-    {
-        enum Item item = GetBoxMonData(&daycare->mons[i].mon, MON_DATA_HELD_ITEM);
-        if (item == ITEM_DESTINY_KNOT)
-            howManyIVs = 5;
-        if (GetItemHoldEffect(item) == HOLD_EFFECT_POWER_ITEM)
-        {
-            slot = i;
-            powerStat = GetItemSecondaryId(item);
-            powerItemCount++;
-        }
-    }
-    if (powerItemCount > 0)
-    {
-        if (powerItemCount == 2)
-        {
-            slot = randParents & 1;
-            randParents >>= 1;
-            powerStat = GetItemSecondaryId(GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HELD_ITEM));
-        }
-        iv = GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HP_IV + powerStat);
-        SetMonData(egg, MON_DATA_HP_IV + powerStat, &iv);
-        RemoveIVIndexFromList(availableIVs, powerStat);
-        start++;
-    }
+    // u32 howManyIVs = 3;
+    // for (i = 0; i < DAYCARE_MON_COUNT; i++)
+    // {
+    //     enum Item item = GetBoxMonData(&daycare->mons[i].mon, MON_DATA_HELD_ITEM);
+    //     if (item == ITEM_DESTINY_KNOT)
+    //         howManyIVs = 5;
+    //     if (GetItemHoldEffect(item) == HOLD_EFFECT_POWER_ITEM)
+    //     {
+    //         slot = i;
+    //         powerStat = GetItemSecondaryId(item);
+    //         powerItemCount++;
+    //     }
+    // }
+    // if (powerItemCount > 0)
+    // {
+    //     if (powerItemCount == 2)
+    //     {
+    //         slot = randParents & 1;
+    //         randParents >>= 1;
+    //         powerStat = GetItemSecondaryId(GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HELD_ITEM));
+    //     }
+    //     iv = GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HP_IV + powerStat);
+    //     SetMonData(egg, MON_DATA_HP_IV + powerStat, &iv);
+    //     RemoveIVIndexFromList(availableIVs, powerStat);
+    //     start++;
+    // }
 
-    for (i = start; i < howManyIVs; i++)
-    {
-        u32 index = randIv % (NUM_STATS - i);
-        randIv = randIv / (NUM_STATS - i);
-        selectedIvs[i] = availableIVs[index];
-        RemoveIVIndexFromList(availableIVs, index);
-    }
+    // for (i = start; i < howManyIVs; i++)
+    // {
+    //     u32 index = randIv % (NUM_STATS - i);
+    //     randIv = randIv / (NUM_STATS - i);
+    //     selectedIvs[i] = availableIVs[index];
+    //     RemoveIVIndexFromList(availableIVs, index);
+    // }
 
-    for (i = start; i < howManyIVs; i++)
-    {
-        slot = randParents & 1;
-        randParents >>= 1;
-        iv = GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HP_IV + selectedIvs[i]);
-        SetMonData(egg, MON_DATA_HP_IV + selectedIvs[i], &iv);
-    }
+    // for (i = start; i < howManyIVs; i++)
+    // {
+    //     slot = randParents & 1;
+    //     randParents >>= 1;
+    //     iv = GetBoxMonData(&daycare->mons[slot].mon, MON_DATA_HP_IV + selectedIvs[i]);
+    //     SetMonData(egg, MON_DATA_HP_IV + selectedIvs[i], &iv);
+    // }
 
 }
 
@@ -1061,7 +1065,8 @@ static void SetInitialEggData(struct Pokemon *mon, enum Species species, struct 
     u8 metLevel;
     u8 language;
 
-    personality = GetMonPersonality(species, MON_GENDER_RANDOM, GetChildNature(daycare), RANDOM_UNOWN_LETTER);
+    // personality = GetMonPersonality(species, MON_GENDER_RANDOM, GetChildNature(daycare), RANDOM_UNOWN_LETTER);
+    personality = BlendPersonality(daycare);
     CreateMonWithIVs(mon, species, EGG_HATCH_LEVEL, personality, OTID_STRUCT_PLAYER_ID, USE_RANDOM_IVS);
     metLevel = 0;
     language = LANGUAGE_JAPANESE;
