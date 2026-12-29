@@ -1295,8 +1295,10 @@ u32 ChooseHiddenMonIndex(void)
             return 0;
         else if (rand >= ENCOUNTER_CHANCE_HIDDEN_MONS_SLOT_0 && rand < ENCOUNTER_CHANCE_HIDDEN_MONS_SLOT_1)
             return 1;
-        else
+        else if (rand >= ENCOUNTER_CHANCE_HIDDEN_MONS_SLOT_1 && rand < ENCOUNTER_CHANCE_HIDDEN_MONS_SLOT_2)
             return 2;
+        else
+            return 3;
     #else
         return 0xFF;
     #endif
