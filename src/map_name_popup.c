@@ -508,39 +508,34 @@ void HideMapNamePopUpWindow(void)
 
 static void UpdateSecondaryPopUpWindow(u8 secondaryPopUpWindowId)
 {
-    u8 mapDisplayHeader[24];
-    u8 *withoutPrefixPtr = &(mapDisplayHeader[0]);
+    struct StringBuilder sb = StackStringBuilder(24);
 
     if (OW_POPUP_BW_TIME_MODE != OW_POPUP_BW_TIME_NONE)
     {
         RtcCalcLocalTime();
-        FormatDecimalTimeWithoutSeconds(withoutPrefixPtr, gLocalTime.hours, gLocalTime.minutes, OW_POPUP_BW_TIME_MODE == OW_POPUP_BW_TIME_24_HR);
-        AddTextPrinterParameterized(secondaryPopUpWindowId, FONT_SMALL, mapDisplayHeader, GetStringRightAlignXOffset(FONT_SMALL, mapDisplayHeader, DISPLAY_WIDTH) - 5, 8, TEXT_SKIP_DRAW, NULL);
+        FormatDecimalTimeWithoutSeconds(&sb, gLocalTime.hours, gLocalTime.minutes, OW_POPUP_BW_TIME_MODE == OW_POPUP_BW_TIME_24_HR);
+        AddTextPrinterParameterized(secondaryPopUpWindowId, FONT_SMALL, SB_Get(&sb), GetStringRightAlignXOffset(FONT_SMALL, SB_Get(&sb), DISPLAY_WIDTH) - 5, 8, TEXT_SKIP_DRAW, NULL);
     }
     CopyWindowToVram(secondaryPopUpWindowId, COPYWIN_FULL);
 }
 
-static void MapNamePopupAppendFloorNum(u8 *map_name, s8 floorNum)
+static void SB_MapNamePopupAppendFloorNum(struct StringBuilder *sb, s8 floorNum)
 {
     if (floorNum == 0)
         return;
-    u8 *dest = map_name;
-    while (*dest != EOS)
-        dest++;
-    *dest++ = CHAR_SPACE;
+    SB_AppendChar(sb, CHAR_SPACE);
     if (floorNum == FLOOR_ROOFTOP)
     {
-        StringCopy(dest, gText_Rooftop);
+        SB_Append(sb, gText_Rooftop);
         return;
     }
     if (floorNum < 0)
     {
-        *dest++ = CHAR_B;
+        SB_AppendChar(sb, CHAR_B);
         floorNum *= -1;
     }
-    dest = ConvertIntToDecimalStringN(dest, floorNum, STR_CONV_MODE_LEFT_ALIGN, 2);
-    *dest++ = CHAR_F;
-    *dest = EOS;
+    SB_AppendDec(sb, floorNum);
+    SB_AppendChar(sb, CHAR_F);
 }
 
 static bool32 IsCeladonDeptStore(const struct MapHeader *mapHeader)
@@ -560,44 +555,58 @@ static bool32 IsCeladonDeptStore(const struct MapHeader *mapHeader)
     return TRUE;
 }
 
-u8 *GetPopUpMapName(u8 *dest, const struct MapHeader *mapHeader)
+void SB_GetPopUpMapName(struct StringBuilder *sb, const struct MapHeader *mapHeader)
 {
     if (IsCeladonDeptStore(mapHeader))
-        StringCopy(dest, COMPOUND_STRING("[Celadon Dept.]"));
+        SB_Append(sb, "[Celadon Dept.]");
     else
-        GetMapName(dest, mapHeader->regionMapSectionId, 0);
-    if (mapHeader->floorNumber == 0)
-        return dest;
-    MapNamePopupAppendFloorNum(dest, mapHeader->floorNumber);
-    return dest;
+        SB_SetEos(sb, GetMapName(sb->eos, mapHeader->regionMapSectionId, 0));
+
+    if (mapHeader->floorNumber != 0)
+        SB_MapNamePopupAppendFloorNum(sb, mapHeader->floorNumber);
 }
+
+u8 *GetPopUpMapName(u8 *dest, const struct MapHeader *mapHeader)
+{
+    struct StringBuilder sb = PointerStringBuilderUnchecked(dest);
+    SB_GetPopUpMapName(&sb, mapHeader);
+    return SB_Get(&sb);
+}
+
+static const u8 sMapPopUpPrefix[6] = {
+    EXT_CTRL_CODE_BEGIN,
+    EXT_CTRL_CODE_BACKGROUND,
+    TEXT_COLOR_TRANSPARENT,
+    EXT_CTRL_CODE_BEGIN,
+    EXT_CTRL_CODE_ACCENT,
+    TEXT_COLOR_TRANSPARENT,
+};
 
 static void ShowMapNamePopUpWindow(void)
 {
-    u8 mapDisplayHeader[MAP_POPUP_STRING_BUFFER_LENGTH];
+    struct StringBuilder sb = StackStringBuilder(MAP_POPUP_STRING_BUFFER_LENGTH);
     u8 *withoutPrefixPtr;
     u8 x;
-    const u8 *mapDisplayHeaderSource;
+    u32 pyramidMapNum;
     u8 mapNamePopUpWindowId, secondaryPopUpWindowId;
+    SB_AppendArray(&sb, sMapPopUpPrefix);
+    withoutPrefixPtr = sb.eos;
 
     if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
     {
         if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_TOP)
         {
-            withoutPrefixPtr = &(mapDisplayHeader[MAP_POPUP_PREFIX_BUFFER_LENGTH]);
-            mapDisplayHeaderSource = sBattlePyramid_MapHeaderStrings[FRONTIER_STAGES_PER_CHALLENGE];
+            pyramidMapNum = FRONTIER_STAGES_PER_CHALLENGE;
         }
         else
         {
-            withoutPrefixPtr = &(mapDisplayHeader[MAP_POPUP_PREFIX_BUFFER_LENGTH]);
-            mapDisplayHeaderSource = sBattlePyramid_MapHeaderStrings[gSaveBlock2Ptr->frontier.curChallengeBattleNum];
+            pyramidMapNum = gSaveBlock2Ptr->frontier.curChallengeBattleNum;
         }
-        StringCopy(withoutPrefixPtr, mapDisplayHeaderSource);
+        SB_Append(&sb, sBattlePyramid_MapHeaderStrings[pyramidMapNum]);
     }
     else
     {
-        withoutPrefixPtr = &(mapDisplayHeader[MAP_POPUP_PREFIX_BUFFER_LENGTH]);
-        GetPopUpMapName(withoutPrefixPtr, &gMapHeader);
+        SB_GetPopUpMapName(&sb, &gMapHeader);
     }
 
     if (OW_POPUP_GENERATION == GEN_5)
@@ -615,16 +624,9 @@ static void ShowMapNamePopUpWindow(void)
 
     LoadMapNamePopUpWindowBg();
 
-    mapDisplayHeader[0] = EXT_CTRL_CODE_BEGIN;
-    mapDisplayHeader[1] = EXT_CTRL_CODE_BACKGROUND;
-    mapDisplayHeader[2] = TEXT_COLOR_TRANSPARENT;
-    mapDisplayHeader[3] = EXT_CTRL_CODE_BEGIN;
-    mapDisplayHeader[4] = EXT_CTRL_CODE_ACCENT;
-    mapDisplayHeader[5] = TEXT_COLOR_TRANSPARENT;
-
     if (OW_POPUP_GENERATION == GEN_5)
     {
-        AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, mapDisplayHeader, 8, 2, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(mapNamePopUpWindowId, FONT_SHORT, SB_Get(&sb), 8, 2, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(mapNamePopUpWindowId, COPYWIN_FULL);
         UpdateSecondaryPopUpWindow(secondaryPopUpWindowId);
     }
@@ -632,7 +634,7 @@ static void ShowMapNamePopUpWindow(void)
     {
         u32 fontId = GetFontIdToFit(withoutPrefixPtr, FONT_NORMAL, -1, 80);
         x = GetStringCenterAlignXOffset(fontId, withoutPrefixPtr, 80);
-        AddTextPrinterParameterized(GetMapNamePopUpWindowId(), fontId, mapDisplayHeader, x, 3, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(GetMapNamePopUpWindowId(), fontId, SB_Get(&sb), x, 3, TEXT_SKIP_DRAW, NULL);
         CopyWindowToVram(GetMapNamePopUpWindowId(), COPYWIN_FULL);
     }
 }

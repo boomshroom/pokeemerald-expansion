@@ -388,34 +388,28 @@ u32 RtcGetLocalDayCount(void)
     return RtcGetDayCount(&sRtc);
 }
 
-void FormatDecimalTimeWithoutSeconds(u8 *txtPtr, s8 hour, s8 minute, bool32 is24Hour)
+bool32 FormatDecimalTimeWithoutSeconds(struct StringBuilder *sb, s8 hour, s8 minute, bool32 is24Hour)
 {
+    const u8 *am_pm;
     if (is24Hour)
     {
-        txtPtr = ConvertIntToDecimalStringN(txtPtr, hour, STR_CONV_MODE_LEADING_ZEROS, 2);
-        *txtPtr++ = CHAR_COLON;
-        txtPtr = ConvertIntToDecimalStringN(txtPtr, minute, STR_CONV_MODE_LEADING_ZEROS, 2);
+        return SB_AppendDec(sb, hour, STR_CONV_MODE_LEADING_ZEROS, 2)
+            && SB_AppendChar(sb, CHAR_COLON)
+            && SB_AppendDec(sb, minute, STR_CONV_MODE_LEADING_ZEROS, 2);
     }
     else
     {
+        am_pm = hour < 12 ? COMPOUND_STRING(" AM") : COMPOUND_STRING(" PM");
         if (hour == 0)
-            txtPtr = ConvertIntToDecimalStringN(txtPtr, 12, STR_CONV_MODE_LEADING_ZEROS, 2);
-        else if (hour < 13)
-            txtPtr = ConvertIntToDecimalStringN(txtPtr, hour, STR_CONV_MODE_LEADING_ZEROS, 2);
-        else
-            txtPtr = ConvertIntToDecimalStringN(txtPtr, hour - 12, STR_CONV_MODE_LEADING_ZEROS, 2);
+            hour = 12;
+        else if (hour >= 13)
+            hour -= 12;
 
-        *txtPtr++ = CHAR_COLON;
-        txtPtr = ConvertIntToDecimalStringN(txtPtr, minute, STR_CONV_MODE_LEADING_ZEROS, 2);
-        txtPtr = StringAppend(txtPtr, gText_Space);
-        if (hour < 12)
-            txtPtr = StringAppend(txtPtr, sText_AM);
-        else
-            txtPtr = StringAppend(txtPtr, sText_PM);
+        return SB_AppendDec(sb, hour, STR_CONV_MODE_LEADING_ZEROS, 2)
+            && SB_AppendChar(sb, CHAR_COLON)
+            && SB_AppendDec(sb, minute, STR_CONV_MODE_LEADING_ZEROS, 2)
+            && SB_Append(sb, am_pm);
     }
-
-    *txtPtr++ = EOS;
-    *txtPtr = EOS;
 }
 
 u16 GetFullYear(void)
